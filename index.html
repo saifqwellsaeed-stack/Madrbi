@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Madrabi</title>
+<meta name="application-name" content="Madrabi"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Madrabi"/>
+<meta name="theme-color" content="#0c0c10"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon.png"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+// Suppress Babel in-browser warning (cosmetic only)
+const _cw = console.warn;
+console.warn = (...args) => {
+  if(args[0]&&args[0].includes&&args[0].includes('Babel')) return;
+  _cw.apply(console, args);
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script>
+// ضع هنا config الخاص بك من Firebase Console
+const firebaseConfig = {
+  apiKey: "AIzaSyBrtvWjv2f7RrE46C4x-QiNjbc3cQd2z5w",
+  authDomain: "snape-20f60.firebaseapp.com",
+  projectId: "snape-20f60",
+  storageBucket: "snape-20f60.firebasestorage.app",
+  messagingSenderId: "339290215427",
+  appId: "1:339290215427:web:e80fb184dfb3192062aa36",
+  measurementId: "G-9ZP0WYY78W"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const USER_ID = "saif_main";
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;background:#0c0c10;color:#e8e8f0;overscroll-behavior:none;}
+input,textarea,button{font-family:inherit;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#2a2a38;border-radius:99px;}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(0.7);}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+const TODAY   = () => new Date().toISOString().split("T")[0];
+const UID     = () => Math.random().toString(36).slice(2,7);
+const rnd1    = n  => Math.round((+n||0)*10)/10;
+const fmt     = n  => rnd1(n).toString();
+
+const INIT_PROFILE = {
+  name:"سيف", weight:"85", height:"174", program:"Cut",
+  split:"Full Body", rpe:"9-10",
+  cal:"2000", pro:"165", carb:"165", fat:"60", water:"3.5",
+  startDate:"2026-06-10", workoutDays:[1,3,5,6],
+};
+const DEFAULT_WD = [1,3,5,6]; // Mon Wed Fri Sat
+const DAY_AR = ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const MON_AR = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+const WP_DEFAULT = {
+  d1:{name:"Day 1 – Full Body",exercises:[
+    {id:"d1e1",name:"Chest Incline Machine",  target:"Upper Chest",       type:"Dumbbell",dw:"30"},
+    {id:"d1e2",name:"Fly Chest Machine",       target:"Chest Stretch",     type:"Machine", dw:"73"},
+    {id:"d1e3",name:"Pull Down Wide Bar",      target:"Upper Lats",        type:"Cable",   dw:"60"},
+    {id:"d1e4",name:"Seated Row Close Grip",   target:"Lats + Midback",    type:"Machine", dw:""},
+    {id:"d1e5",name:"Leg Press",              target:"Quads / Glutes",     type:"Machine", dw:""},
+    {id:"d1e6",name:"Leg Curl",               target:"Hamstrings",         type:"Machine", dw:""},
+    {id:"d1e7",name:"Fly Shoulders DB",        target:"Side Delts",        type:"Dumbbell",dw:""},
+    {id:"d1e8",name:"Triceps Overhead Cable",  target:"Long Head Triceps", type:"Cable",   dw:""},
+    {id:"d1e9",name:"Spider Curl Biceps",      target:"Biceps Peak",       type:"Free",    dw:""},
+    {id:"d1e10",name:"Seated Calves",          target:"Calves",            type:"Machine", dw:""},
+  ]},
+  d2:{name:"Day 2 – Full Body",exercises:[
+    {id:"d2e1",name:"Chest Press Machine",     target:"Mid Chest",         type:"Machine", dw:"73"},
+    {id:"d2e2",name:"Chest Incline Machine",   target:"Upper Chest",       type:"Dumbbell",dw:"30"},
+    {id:"d2e3",name:"T Bar Row Wide Grip",     target:"Upper/Mid Back",    type:"Machine", dw:"56"},
+    {id:"d2e4",name:"Pull Down Close Grip",    target:"Lower Lats",        type:"Cable",   dw:"65"},
+    {id:"d2e5",name:"Leg Extension",           target:"Quads",             type:"Machine", dw:"30"},
+    {id:"d2e6",name:"Hip Thrust Machine",      target:"Glutes",            type:"Machine", dw:""},
+    {id:"d2e7",name:"Shoulders Press Machine", target:"Front + Side Delts",type:"Machine", dw:"30"},
+    {id:"d2e8",name:"Triceps Cable",           target:"Overall Triceps",   type:"Cable",   dw:""},
+    {id:"d2e9",name:"Seated Biceps Curl",      target:"Overall Biceps",    type:"Machine", dw:""},
+    {id:"d2e10",name:"Traps Machine",          target:"Upper Traps",       type:"Machine", dw:""},
+  ]},
+  d3:{name:"Day 3 – Full Body",exercises:[
+    {id:"d3e1",name:"Fly Chest Machine",       target:"Chest Stretch",     type:"Machine", dw:""},
+    {id:"d3e2",name:"Chest Press Machine",     target:"Mid Chest",         type:"Machine", dw:""},
+    {id:"d3e3",name:"Row Using Cable",         target:"Lats + Mid Back",   type:"Cable",   dw:""},
+    {id:"d3e4",name:"Pull Down Wide Bar",      target:"Upper Lats",        type:"Cable",   dw:""},
+    {id:"d3e5",name:"Leg Press",              target:"Legs Overall",        type:"Machine", dw:""},
+    {id:"d3e6",name:"Adductor In/Out",         target:"Adductors/Abduct",  type:"Machine", dw:""},
+    {id:"d3e7",name:"Face Pull Shoulder",      target:"Rear Delts",        type:"Cable",   dw:""},
+    {id:"d3e8",name:"Triceps Reverse Grip",    target:"Medial Head",       type:"Cable",   dw:""},
+    {id:"d3e9",name:"Hammer Biceps Curl",      target:"Brachialis",        type:"Dumbbell",dw:""},
+    {id:"d3e10",name:"Lower Back Extension",   target:"Lower Back",        type:"Machine", dw:""},
+  ]},
+  d4:{name:"Day 4 – Full Body",exercises:[
+    {id:"d4e1",name:"Chest Incline Machine",   target:"Upper Chest",       type:"Machine", dw:""},
+    {id:"d4e2",name:"Chest Press Machine",     target:"Mid Chest",         type:"Machine", dw:""},
+    {id:"d4e3",name:"Seated Row Close Grip",   target:"Mid Back",          type:"Machine", dw:""},
+    {id:"d4e4",name:"Seated Row Wide Grip",    target:"Upper/Mid Back",    type:"Machine", dw:""},
+    {id:"d4e5",name:"Leg Extension",           target:"Quads",             type:"Machine", dw:""},
+    {id:"d4e6",name:"Leg Curl",               target:"Hamstrings",         type:"Machine", dw:""},
+    {id:"d4e7",name:"Seated DB Back Shoulder", target:"Rear Delts",        type:"Dumbbell",dw:""},
+    {id:"d4e8",name:"Cable No Grip",           target:"Triceps Variation", type:"Cable",   dw:""},
+    {id:"d4e9",name:"Cable Biceps Curl",       target:"Constant Tension",  type:"Cable",   dw:""},
+    {id:"d4e10",name:"Seated Calves",          target:"Calves",            type:"Machine", dw:""},
+  ]},
+};
+
+const INIT_SUPPS = [
+  {id:"s1",name:"كرياتين",  dose:"5غ",        icon:"⚡", timing:"صباح"},
+  {id:"s2",name:"زنك",      dose:"25-30ملغ",  icon:"🔋", timing:"صباح"},
+  {id:"s3",name:"B Complex",dose:"حبة",        icon:"🟡", timing:"صباح"},
+  {id:"s4",name:"ماغنيسيوم",dose:"300-400ملغ",icon:"🌙", timing:"ليل"},
+  {id:"s5",name:"فيتامين D",dose:"حسب الطبيب",icon:"☀️", timing:"صباح"},
+  {id:"s6",name:"الكوليسترول",dose:"حسب الطبيب",icon:"💙",timing:"ليل"},
+];
+
+const FOOD_EMOJIS = ["🍗","🥩","🐟","🥚","🧀","🍳","🥛","🍚","🥙","🥗","🫘","🥦","🍌","🍎","🥜","🫙","🧆","🥐","🍞"];
+
+async function ld(k,d){
+  try{
+    const doc = await db.collection("users").doc(USER_ID).collection("data").doc(k).get();
+    return doc.exists ? JSON.parse(doc.data().value) : d;
+  }catch{ return d; }
+}
+async function sv(k,v){
+  try{
+    await db.collection("users").doc(USER_ID).collection("data").doc(k).set({ value: JSON.stringify(v) });
+  }catch{}
+}
+
+const getWeekNum = (date,startDate) => {
+  const d0=new Date(startDate+"T00:00:00"), d1=new Date(date+"T00:00:00");
+  return Math.max(1,Math.floor((d1-d0)/(7*864e5))+1);
+};
+const isWorkoutDay = (date, wdays) => (wdays||DEFAULT_WD).includes(new Date(date+"T00:00:00").getDay());
+const getHint = (r1,r2) => {
+  const n=(r1?1:0)+(r2?1:0); if(!n) return null;
+  const avg=((+r1||0)+(+r2||0))/n;
+  if(avg>11) return {icon:"⬆️",text:"زيد الوزن",color:"#22c55e"};
+  if(avg>0&&avg<6) return {icon:"⬇️",text:"خفف الوزن",color:"#ef4444"};
+  return {icon:"✅",text:"نطاق ممتاز",color:"#f59e0b"};
+};
+
+const mkT = dark => dark ? {
+  bg:"#0c0c10",card:"#161620",deep:"#0f0f14",border:"#252530",
+  text:"#e8e8f0",sub:"#6b7280",dim:"#2e2e3a",
+  orange:"#f97316",green:"#22c55e",yellow:"#f59e0b",
+  blue:"#3b82f6",pink:"#ec4899",red:"#ef4444",sky:"#38bdf8",
+} : {
+  bg:"#f2f2f7",card:"#ffffff",deep:"#f0f0f6",border:"#e0e0ea",
+  text:"#1a1a2e",sub:"#666688",dim:"#dddde8",
+  orange:"#ea580c",green:"#16a34a",yellow:"#d97706",
+  blue:"#2563eb",pink:"#db2777",red:"#dc2626",sky:"#0284c7",
+};
+
+// ── RestTimer ──
+function RestTimer({T}){
+  const [s,setS]=useState(null);const ref=useRef(null);
+  useEffect(()=>{
+    if(s===null) return;
+    if(s<=0){ setS(null); return; }
+    ref.current=setTimeout(()=>setS(x=>x-1),1000);
+    return ()=>clearTimeout(ref.current);
+  },[s]);
+  if(s===null) return(
+    <div style={{display:"flex",gap:5,marginTop:7,alignItems:"center"}}>
+      <span style={{fontSize:9,color:T.sub}}>⏱️</span>
+      {[30,60,90,120].map(x=>(
+        <button key={x} onClick={()=>setS(x)} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:7,padding:"3px 8px",color:T.sky,fontSize:10,cursor:"pointer"}}>{x}ث</button>
+      ))}
+    </div>
+  );
+  return(
+    <div style={{display:"flex",alignItems:"center",gap:8,marginTop:7,background:s>0?T.deep:"#0d2218",borderRadius:9,padding:"6px 10px"}}>
+      <span style={{fontSize:20,fontWeight:700,color:s>10?T.sky:T.red,minWidth:44}}>{Math.floor(s/60)}:{String(s%60).padStart(2,"0")}</span>
+      <span style={{fontSize:11,color:s>0?T.sub:T.green}}>{s>0?"راحة...":"✅ خلصت!"}</span>
+      <button onClick={()=>setS(null)} style={{marginRight:"auto",background:"none",border:"none",color:T.dim,cursor:"pointer",fontSize:14}}>✕</button>
+    </div>
+  );
+}
+
+// ── APP ──
+function App(){
+  const [dark,setDark]=useState(true);
+  const [tab,setTab]=useState("home");
+  const [date,setDate]=useState(TODAY());
+  const [profile,setProfile]=useState(INIT_PROFILE);
+  const [cwp,setCwp]=useState(WP_DEFAULT);
+  const [meals,setMeals]=useState({});
+  const [saved,setSaved]=useState([]);
+  const [wLog,setWLog]=useState({});
+  const [water,setWater]=useState({});
+  const [supps,setSupps]=useState(INIT_SUPPS);
+  const [sLog,setSLog]=useState({});
+  const [prog,setProg]=useState([]);
+  const [ready,setReady]=useState(false);
+
+  useEffect(()=>{(async()=>{
+    const [pf,wp,m,sv2,wl,wa,s,sl,p]=await Promise.all([
+      ld("pf7",INIT_PROFILE),ld("cwp7",WP_DEFAULT),ld("m7",{}),ld("sv7",[]),
+      ld("wl7",{}),ld("wa7",{}),ld("su7",null),ld("sl7",{}),ld("pr7",[])
+    ]);
+    setProfile(pf);setCwp(wp);setMeals(m);setSaved(sv2);
+    setWLog(wl);setWater(wa);if(s)setSupps(s);setSLog(sl);setProg(p);
+    setReady(true);
+  })();},[]);
+  useEffect(()=>{if(ready)sv("pf7",profile);},[profile,ready]);
+  useEffect(()=>{if(ready)sv("cwp7",cwp);},[cwp,ready]);
+  useEffect(()=>{if(ready)sv("m7",meals);},[meals,ready]);
+  useEffect(()=>{if(ready)sv("sv7",saved);},[saved,ready]);
+  useEffect(()=>{if(ready)sv("wl7",wLog);},[wLog,ready]);
+  useEffect(()=>{if(ready)sv("wa7",water);},[water,ready]);
+  useEffect(()=>{if(ready)sv("su7",supps);},[supps,ready]);
+  useEffect(()=>{if(ready)sv("sl7",sLog);},[sLog,ready]);
+  useEffect(()=>{if(ready)sv("pr7",prog);},[prog,ready]);
+
+  const T=mkT(dark);
+  const dm=meals[date]||[];
+  const tot=dm.reduce((a,m)=>({
+    cal:rnd1(a.cal+(+m.calories||0)), pro:rnd1(a.pro+(+m.protein||0)),
+    carb:rnd1(a.carb+(+m.carbs||0)), fat:rnd1(a.fat+(+m.fats||0)),
+  }),{cal:0,pro:0,carb:0,fat:0});
+  const wt=water[date]||0;
+  const sd=supps.filter(s=>sLog[date]?.[s.id]).length;
+  const wk=getWeekNum(date,profile.startDate||"2026-06-10");
+  const isWDay=isWorkoutDay(date, profile.workoutDays);
+  const dayWLogs=wLog[date]||{};
+  const workoutDone=Object.values(dayWLogs).some(dl=>Object.values(dl||{}).some(ex=>ex&&(ex.s1?.r||ex.s2?.r)));
+
+  const navs=[
+    {id:"home",   icon:"🏠",l:"الرئيسية"},
+    {id:"workout",icon:"🏋️",l:"التمرين"},
+    {id:"meals",  icon:"🍽️",l:"الوجبات"},
+    {id:"water",  icon:"💧",l:"الماي"},
+    {id:"supps",  icon:"💊",l:"مكملات"},
+    {id:"progress",icon:"📈",l:"التطور"},
+    {id:"calendar",icon:"📅",l:"التقويم"},
+  ];
+
+  const pp={T,dark,date,setDate,profile,setProfile,cwp,setCwp,meals,setMeals,saved,setSaved,wLog,setWLog,water,setWater,supps,setSupps,sLog,setSLog,prog,setProg,tot,wt,sd,dm,wk,isWDay,workoutDone};
+
+  if(!ready) return(
+    <div style={{background:"#0c0c10",minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <div style={{textAlign:"center"}}>
+        <div style={{fontSize:32,marginBottom:8}}>💪</div>
+        <div style={{color:"#f97316",fontSize:14,fontWeight:600}}>مدربك</div>
+      </div>
+    </div>
+  );
+
+  const calPct=Math.min(100,(tot.cal/Math.max(1,+profile.cal))*100);
+  const calColor=tot.cal>(+profile.cal)*1.05?T.red:T.orange;
+
+  return(
+    <div dir="rtl" style={{fontFamily:"'Segoe UI','Helvetica Neue',Arial,sans-serif",background:T.bg,minHeight:"100vh",color:T.text,paddingBottom:80}}>
+      {/* ── HEADER ── */}
+      <div style={{padding:"10px 14px",display:"flex",alignItems:"center",gap:10,background:T.bg,position:"sticky",top:0,zIndex:50,borderBottom:`1px solid ${T.border}`}}>
+        <button style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:12,padding:"8px 12px",display:"flex",alignItems:"center",gap:6,cursor:"pointer",flexShrink:0}}
+          onClick={()=>setTab("meals")}>
+          <span style={{fontSize:13}}>🔥</span>
+          <span style={{fontSize:13,fontWeight:700,color:calColor}}>{fmt(tot.cal)}/{profile.cal}</span>
+        </button>
+        <button onClick={()=>setDark(!dark)} style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:10,padding:"8px 10px",cursor:"pointer",fontSize:16,flexShrink:0}}>{dark?"☀️":"🌙"}</button>
+        <div style={{flex:1,textAlign:"left"}}>
+          <div style={{fontSize:15,fontWeight:800,color:T.orange}}>مدربك 💪</div>
+          <div style={{fontSize:10,color:T.sub}}>{profile.split} · RPE {profile.rpe} · {profile.program} · W{wk}</div>
+        </div>
+      </div>
+
+      <div style={{padding:"10px 12px 0"}}>
+        {tab==="home"    &&<HomeTab     {...pp} meals={meals}/>}
+        {tab==="workout" &&<WorkoutTab  {...pp}/>}
+        {tab==="meals"   &&<MealsTab    {...pp}/>}
+        {tab==="water"   &&<WaterTab    {...pp}/>}
+        {tab==="supps"   &&<SuppsTab    {...pp}/>}
+        {tab==="progress"&&<ProgressTab {...pp}/>}
+        {tab==="calendar"&&<CalendarTab {...pp} profile={profile}/>}
+      </div>
+
+      {/* ── BOTTOM NAV ── */}
+      <div style={{position:"fixed",bottom:0,left:0,right:0,background:T.card,borderTop:`1px solid ${T.border}`,display:"flex",justifyContent:"space-around",padding:"6px 0 8px",zIndex:50}}>
+        {navs.map(t=>(
+          <button key={t.id} onClick={()=>setTab(t.id)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:1,padding:"2px 4px"}}>
+            <span style={{fontSize:18}}>{t.icon}</span>
+            <span style={{fontSize:9,color:tab===t.id?T.orange:T.sub,fontWeight:tab===t.id?700:400}}>{t.l}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ═══ HOME ═══
+function HomeTab({T,dark,date,setDate,profile,setProfile,tot,wt,sd,supps,wk,isWDay,workoutDone,cwp,wLog,meals}){
+  const [editing,setEditing]=useState(false);
+  const [tmp,setTmp]=useState(profile);
+  const [schedEdit,setSchedEdit]=useState(false);
+  const cal=+profile.cal||2000,pro=+profile.pro||165,carb=+profile.carb||165,fat=+profile.fat||60,waterT=+profile.water||3.5;
+  const bmi=rnd1(+profile.weight/((+profile.height/100)**2));
+  const bmiColor=bmi<18.5?T.blue:bmi<25?T.green:bmi<30?T.yellow:T.red;
+  const fi={background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"8px 10px",color:T.text,fontSize:13,outline:"none",width:"100%",boxSizing:"border-box"};
+  const dayOfWeek=new Date(date+"T00:00:00").getDay();
+  const todayAr=DAY_AR[dayOfWeek];
+  const dateDisplay=date.split("-").reverse().join("/");
+
+  // figure out which day key based on workout days order
+  const wdIdx=(profile.workoutDays||DEFAULT_WD).indexOf(dayOfWeek);
+  const dayKey=wdIdx>=0?`d${wdIdx+1}`:null;
+  const workoutName=dayKey?cwp[dayKey]?.name:"يوم راحة";
+
+  return(
+    <div>
+      {/* Program Card */}
+      <div style={{background:`linear-gradient(135deg,${T.orange}18,${T.card})`,border:`1px solid ${T.orange}33`,borderRadius:16,padding:"16px",marginBottom:10}}>
+        <div style={{fontSize:11,color:T.sub,marginBottom:4}}>برنامج حرق الدهون – {profile.split}</div>
+        <div style={{fontSize:28,fontWeight:800,color:T.orange,marginBottom:8}}>الأسبوع {wk}</div>
+        <div style={{fontSize:12,color:T.sub,marginBottom:10}}>
+          {+profile.height>0?`ذكر · ${profile.height} سم · ${profile.weight}كغ`:""} 
+        </div>
+        <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+          {[profile.split,`RPE ${profile.rpe}`,`🔥 ${profile.program}`].map(b=>(
+            <span key={b} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:99,padding:"4px 10px",fontSize:11,color:T.orange,fontWeight:600}}>{b}</span>
+          ))}
+          <button onClick={()=>{setTmp(profile);setEditing(!editing);}} style={{marginRight:"auto",background:T.deep,border:`1px solid ${T.border}`,borderRadius:99,padding:"4px 10px",fontSize:11,color:T.sub,cursor:"pointer"}}>
+            {editing?"✕":"⚙️ تعديل"}
+          </button>
+        </div>
+      </div>
+
+      {/* Settings Panel */}
+      {editing&&(
+        <div style={{background:T.card,borderRadius:14,padding:"14px",marginBottom:10,border:`1px solid ${T.orange}33`}}>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:10}}>
+            {[{k:"name",l:"الاسم",t:"text"},{k:"program",l:"البرنامج",t:"text"},{k:"weight",l:"الوزن كج",t:"number"},{k:"height",l:"الطول سم",t:"number"},{k:"split",l:"التقسيم",t:"text"},{k:"rpe",l:"RPE",t:"text"}].map(f=>(
+              <div key={f.k}>
+                <div style={{fontSize:9,color:T.sub,marginBottom:3}}>{f.l}</div>
+                <input type={f.t} value={tmp[f.k]} onChange={e=>setTmp(p=>({...p,[f.k]:e.target.value}))} style={fi}/>
+              </div>
+            ))}
+          </div>
+          <div style={{fontSize:11,color:T.sub,fontWeight:600,marginBottom:7}}>📅 أيام التمرين</div>
+          <div style={{display:"flex",gap:5,marginBottom:12,flexWrap:"wrap"}}>
+            {DAY_AR.map((d,i)=>{
+              const active=(tmp.workoutDays||DEFAULT_WD).includes(i);
+              return(
+                <button key={i} onClick={()=>{
+                  const cur=tmp.workoutDays||DEFAULT_WD;
+                  setTmp(p=>({...p,workoutDays:active?cur.filter(x=>x!==i):[...cur,i].sort()}));
+                }} style={{background:active?T.orange:T.deep,border:`1px solid ${active?T.orange:T.border}`,borderRadius:99,padding:"5px 10px",color:active?"#000":T.sub,fontSize:11,cursor:"pointer",fontWeight:active?700:400}}>
+                  {d}
+                </button>
+              );
+            })}
+          </div>
+          <div style={{fontSize:11,color:T.sub,fontWeight:600,marginBottom:7}}>🎯 الأهداف</div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:6,marginBottom:10}}>
+            {[{k:"cal",l:"kcal"},{k:"pro",l:"P غ"},{k:"carb",l:"C غ"},{k:"fat",l:"F غ"},{k:"water",l:"ماي L"}].map(f=>(
+              <div key={f.k}>
+                <div style={{fontSize:9,color:T.sub,marginBottom:3}}>{f.l}</div>
+                <input type="number" value={tmp[f.k]} onChange={e=>setTmp(p=>({...p,[f.k]:e.target.value}))} style={fi}/>
+              </div>
+            ))}
+          </div>
+          <button onClick={()=>{setProfile(tmp);setEditing(false);}} style={{width:"100%",background:T.orange,border:"none",borderRadius:10,padding:"10px",color:"#000",fontSize:13,fontWeight:700,cursor:"pointer"}}>✓ حفظ</button>
+        </div>
+      )}
+
+      {/* Today Card */}
+      <div style={{background:T.card,border:`2px solid ${isWDay?T.orange:T.green}44`,borderRadius:14,padding:"14px",marginBottom:10}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <div>
+            <div style={{fontSize:11,color:T.sub,marginBottom:2}}>📅 اليوم – {todayAr}</div>
+            <div style={{fontSize:18,fontWeight:700,color:isWDay?T.orange:T.green}}>
+              {isWDay?(workoutDone?"✅ "+workoutName:"💪 "+workoutName):"😴 يوم راحة"}
+            </div>
+          </div>
+          <div style={{fontSize:32}}>{isWDay?"🏋️":"😴"}</div>
+        </div>
+      </div>
+
+      {/* Quick Stats */}
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
+        {[
+          {icon:"💧",label:"الماي",     val:fmt(wt)+"ل",   sub:`من ${profile.water}ل`,    color:T.sky,    pct:Math.min(100,(wt/Math.max(1,+profile.water))*100)},
+          {icon:"🍽️",label:"سعرات اليوم",val:fmt(tot.cal),sub:`من ${profile.cal}`,       color:T.orange, pct:Math.min(100,(tot.cal/Math.max(1,+profile.cal))*100)},
+          {icon:"💊",label:"مكملات",    val:`${sd}/${supps.length}`,sub:"اليوم",         color:T.yellow, pct:supps.length?Math.min(100,(sd/supps.length)*100):0},
+          {icon:"🥩",label:"بروتين",    val:fmt(tot.pro)+"غ",sub:`من ${profile.pro}غ`,  color:T.green,  pct:Math.min(100,(tot.pro/Math.max(1,+profile.pro))*100)},
+        ].map(x=>(
+          <div key={x.label} style={{background:T.card,borderRadius:14,padding:"12px"}}>
+            <div style={{fontSize:11,color:T.sub,marginBottom:3}}>{x.icon} {x.label}</div>
+            <div style={{fontSize:20,fontWeight:700,color:x.color}}>{x.val}</div>
+            <div style={{fontSize:10,color:T.sub,marginBottom:5}}>{x.sub}</div>
+            <div style={{background:T.border,borderRadius:99,height:4}}>
+              <div style={{width:`${x.pct}%`,height:"100%",background:x.color,borderRadius:99,transition:"width .3s"}}/>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Weekly Stats */}
+      {(()=>{
+        const wd=(profile.workoutDays||DEFAULT_WD);
+        const todayD=new Date(date+"T00:00:00");
+        const weekStart=new Date(todayD); weekStart.setDate(todayD.getDate()-todayD.getDay());
+        const wd7=Array.from({length:7},(_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);return d.toISOString().split("T")[0];});
+        const wCal=rnd1(wd7.reduce((a,d)=>{return a+(meals[d]||[]).reduce((b,m)=>b+(+m.calories||0),0);},0));
+        const wPro=rnd1(wd7.reduce((a,d)=>{return a+(meals[d]||[]).reduce((b,m)=>b+(+m.protein||0),0);},0));
+        const wCarb=rnd1(wd7.reduce((a,d)=>{return a+(meals[d]||[]).reduce((b,m)=>b+(+m.carbs||0),0);},0));
+        const wFat=rnd1(wd7.reduce((a,d)=>{return a+(meals[d]||[]).reduce((b,m)=>b+(+m.fats||0),0);},0));
+        const tCal=+profile.cal||2000, tPro=+profile.pro||165, tCarb=+profile.carb||165, tFat=+profile.fat||60;
+        const tdee=2820, wTarget=tCal*7, wDeficit=rnd1(tdee*7-wCal);
+        return(
+          <div style={{background:T.card,border:`1px solid ${T.orange}22`,borderRadius:14,padding:"14px",marginBottom:10}}>
+            <div style={{fontSize:12,fontWeight:700,color:T.text,marginBottom:10}}>📊 ملخص الأسبوع</div>
+            {/* Weekly calorie bar */}
+            <div style={{marginBottom:10}}>
+              <div style={{display:"flex",justifyContent:"space-between",fontSize:11,marginBottom:4}}>
+                <span style={{color:T.sub}}>سعرات الأسبوع</span>
+                <span style={{color:T.orange,fontWeight:700}}>{fmt(wCal)} / {wTarget}</span>
+              </div>
+              <div style={{background:T.border,borderRadius:99,height:7,overflow:"hidden"}}>
+                <div style={{width:`${Math.min(100,(wCal/Math.max(1,wTarget))*100)}%`,height:"100%",background:T.orange,borderRadius:99}}/>
+              </div>
+            </div>
+            {/* Weekly macros */}
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:7,marginBottom:10}}>
+              {[
+                {l:"بروتين",v:wPro,  t:tPro*7,  c:T.green},
+                {l:"كارب",  v:wCarb, t:tCarb*7, c:T.yellow},
+                {l:"دهون",  v:wFat,  t:tFat*7,  c:T.blue},
+              ].map(x=>(
+                <div key={x.l} style={{background:T.deep,borderRadius:10,padding:"8px 6px",textAlign:"center"}}>
+                  <div style={{fontSize:13,fontWeight:700,color:x.c}}>{fmt(x.v)}غ</div>
+                  <div style={{fontSize:9,color:T.sub,marginBottom:4}}>{x.l} / {x.t}غ</div>
+                  <div style={{background:T.border,borderRadius:99,height:3}}>
+                    <div style={{width:`${Math.min(100,(x.v/Math.max(1,x.t))*100)}%`,height:"100%",background:x.c,borderRadius:99}}/>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {/* Deficit */}
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:7}}>
+              <div style={{background:T.deep,borderRadius:10,padding:"8px 6px",textAlign:"center"}}>
+                <div style={{fontSize:12,fontWeight:700,color:T.sub}}>{tdee}</div>
+                <div style={{fontSize:9,color:T.dim}}>TDEE</div>
+              </div>
+              <div style={{background:"#2a1210",borderRadius:10,padding:"8px 6px",textAlign:"center"}}>
+                <div style={{fontSize:12,fontWeight:700,color:T.red}}>−{rnd1(tdee-tCal)}</div>
+                <div style={{fontSize:9,color:T.dim}}>عجز يومي</div>
+              </div>
+              <div style={{background:"#2a1210",borderRadius:10,padding:"8px 6px",textAlign:"center"}}>
+                <div style={{fontSize:12,fontWeight:700,color:T.red}}>−{rnd1(Math.max(0,tdee*7-wCal))}</div>
+                <div style={{fontSize:9,color:T.dim}}>عجز الأسبوع</div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Quick Water */}
+      <div style={{background:T.card,borderRadius:14,padding:"12px",marginBottom:10}}>
+        <div style={{fontSize:12,color:T.text,fontWeight:600,marginBottom:8,textAlign:"left"}}>أضف ماي سريع 💧</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:7}}>
+          {[250,500,750].map(ml=>(
+            <button key={ml} style={{background:T.deep,border:`1px solid ${T.sky}44`,borderRadius:10,padding:"10px 4px",color:T.sky,fontSize:12,fontWeight:600,cursor:"pointer"}}>
+              +{ml}مل
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Weekly Schedule */}
+      {(()=>{
+        const wd = profile.workoutDays||DEFAULT_WD;
+        const dayIcons = ["⚡","🏋️","💪","🦵"];
+        const todayDow = new Date(date+"T00:00:00").getDay();
+        return(
+          <div style={{background:T.card,borderRadius:14,padding:"14px",marginBottom:10}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+              <button onClick={()=>setSchedEdit(!schedEdit)} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:10,padding:"8px 14px",color:T.sub,fontSize:12,cursor:"pointer",fontWeight:600}}>
+                ✏️ تعديل
+              </button>
+              <span style={{fontSize:14,fontWeight:700,color:T.text}}>الجدول 📅</span>
+            </div>
+            {schedEdit&&(
+              <div style={{background:T.deep,borderRadius:10,padding:"10px",marginBottom:12}}>
+                <div style={{fontSize:11,color:T.sub,marginBottom:8}}>اختار أيام التمرين</div>
+                <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+                  {DAY_AR.map((d,i)=>{
+                    const active=wd.includes(i);
+                    return(
+                      <button key={i} onClick={()=>{
+                        const cur=profile.workoutDays||DEFAULT_WD;
+                        setProfile(p=>({...p,workoutDays:active?cur.filter(x=>x!==i):[...cur,i].sort()}));
+                      }} style={{background:active?T.orange:T.card,border:`1px solid ${active?T.orange:T.border}`,borderRadius:99,padding:"5px 10px",color:active?"#000":T.sub,fontSize:11,cursor:"pointer",fontWeight:active?700:400}}>
+                        {d}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {DAY_AR.map((dayName,dow)=>{
+              const isToday=dow===todayDow;
+              const wdIdx=wd.indexOf(dow);
+              const isWork=wdIdx>=0;
+              const dayKey=isWork?`d${wdIdx+1}`:null;
+              const wName=dayKey?cwp[dayKey]?.name.split("–")[0].trim():"";
+              return(
+                <div key={dow} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"10px 4px",borderBottom:dow<6?`1px solid ${T.border}`:"none"}}>
+                  <div style={{display:"flex",alignItems:"center",gap:8}}>
+                    {isWork
+                      ?<button style={{background:`${T.orange}22`,border:`1px solid ${T.orange}55`,borderRadius:10,padding:"7px 12px",color:T.orange,fontSize:12,fontWeight:700,cursor:"pointer"}}>
+                        {wName} {dayIcons[wdIdx]||"💪"}
+                      </button>
+                      :<div style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:10,width:40,height:36,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}}>😴</div>
+                    }
+                    {isToday&&<span style={{fontSize:18,cursor:"pointer"}}>▶️</span>}
+                  </div>
+                  <span style={{fontSize:16,fontWeight:isToday?700:400,color:isToday?T.orange:T.text}}>{dayName}</span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })()}
+
+      {/* BMI */}
+      <div style={{background:T.card,borderRadius:14,padding:"12px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div>
+          <div style={{fontSize:11,color:T.sub}}>مؤشر كتلة الجسم</div>
+          <div style={{fontSize:22,fontWeight:700,color:bmiColor}}>{bmi}</div>
+        </div>
+        <div style={{textAlign:"left"}}>
+          <div style={{fontSize:11,color:T.sub}}>{profile.name}</div>
+          <div style={{fontSize:12,color:T.text}}>{profile.height}سم · {profile.weight}كج</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══ WORKOUT ═══
+function WorkoutTab({T,dark,date,setDate,cwp,setCwp,wLog,setWLog}){
+  const [day,setDay]=useState("d1");
+  const [editMode,setEditMode]=useState(false);
+  const [showAdd,setShowAdd]=useState(false);
+  const [editExId,setEditExId]=useState(null);
+  const [exForm,setExForm]=useState({name:"",target:"",type:"Machine",dw:""});
+
+  const getEx=id=>wLog[date]?.[day]?.[id]||{wu:{w:"",r:""},s1:{w:"",r:""},s2:{w:"",r:""},notes:""};
+  const setEx=(id,data)=>setWLog(p=>({...p,[date]:{...(p[date]||{}),[day]:{...(p[date]?.[day]||{}),[id]:data}}}));
+  const lastLog=id=>{
+    const ds=Object.keys(wLog).filter(d=>d<date&&wLog[d]?.[day]?.[id]).sort().reverse();
+    return ds.length?wLog[ds[0]][day][id]:null;
+  };
+  const cur=cwp[day];
+  const renameDay=name=>setCwp(p=>({...p,[day]:{...p[day],name}}));
+  const delEx=id=>setCwp(p=>({...p,[day]:{...p[day],exercises:p[day].exercises.filter(e=>e.id!==id)}}));
+  const cancelAdd=()=>{setShowAdd(false);setEditExId(null);setExForm({name:"",target:"",type:"Machine",dw:""});};
+  const saveEx=()=>{
+    if(!exForm.name) return;
+    if(editExId) setCwp(p=>({...p,[day]:{...p[day],exercises:p[day].exercises.map(e=>e.id===editExId?{...exForm,id:editExId}:e)}}));
+    else setCwp(p=>({...p,[day]:{...p[day],exercises:[...p[day].exercises,{...exForm,id:UID()}]}}));
+    cancelAdd();
+  };
+  const fi={background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 10px",color:T.text,fontSize:13,outline:"none",width:"100%",boxSizing:"border-box"};
+  const numInp=(data,set,field,id)=>(
+    <input value={data[set][field]} type="number" placeholder={field==="w"?"كج":""}
+      onChange={e=>setEx(id,{...data,[set]:{...data[set],[field]:e.target.value}})}
+      style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:7,padding:"5px 3px",color:T.text,fontSize:12,outline:"none",width:48,textAlign:"center",boxSizing:"border-box"}}/>
+  );
+  const done=cur.exercises.filter(ex=>{const d=getEx(ex.id);return d.s1.r||d.s2.r;}).length;
+
+  // Date navigation
+  const navDate=n=>{const d=new Date(date+"T00:00:00");d.setDate(d.getDate()+n);setDate(d.toISOString().split("T")[0]);};
+
+  return(
+    <div>
+      {/* Date Nav */}
+      <div style={{background:T.card,borderRadius:12,padding:"10px 14px",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <button onClick={()=>navDate(-1)} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 14px",color:T.text,cursor:"pointer",fontSize:16}}>‹</button>
+        <div style={{textAlign:"center"}}>
+          <div style={{fontSize:14,fontWeight:700,color:T.orange}}>📅 {date.split("-").reverse().join("/")}</div>
+          <div style={{fontSize:11,color:T.sub}}>📅 {DAY_AR[new Date(date+"T00:00:00").getDay()]}</div>
+        </div>
+        <button onClick={()=>navDate(1)}  style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 14px",color:T.text,cursor:"pointer",fontSize:16}}>›</button>
+      </div>
+
+      {/* Day Tabs */}
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:6,marginBottom:10}}>
+        {["d1","d2","d3","d4"].map(d=>(
+          <button key={d} onClick={()=>{setDay(d);setEditMode(false);cancelAdd();}} style={{background:day===d?T.orange:T.card,border:"none",borderRadius:12,padding:"10px 4px",cursor:"pointer",color:day===d?"#000":T.sub,fontSize:10,fontWeight:600}}>
+            {cwp[d].name.split("–")[0].trim()}
+          </button>
+        ))}
+      </div>
+
+      {/* Day Header */}
+      <div style={{background:T.card,borderRadius:12,padding:"10px 12px",marginBottom:8,display:"flex",alignItems:"center",gap:8}}>
+        {editMode
+          ?<input value={cur.name} onChange={e=>renameDay(e.target.value)} style={{...fi,flex:1,fontSize:13,fontWeight:700}}/>
+          :<span style={{flex:1,fontSize:13,fontWeight:700,color:T.text}}>{cur.name}</span>
+        }
+        <span style={{fontSize:11,color:T.green,fontWeight:600}}>{done}/{cur.exercises.length}</span>
+        <button onClick={()=>{setEditMode(!editMode);cancelAdd();}} style={{background:editMode?T.orange:T.deep,border:"none",borderRadius:9,padding:"5px 10px",color:editMode?"#000":T.sub,fontSize:11,cursor:"pointer",fontWeight:600}}>
+          {editMode?"✓ تم":"✏️"}
+        </button>
+      </div>
+
+      {editMode&&(
+        <button onClick={()=>showAdd?cancelAdd():setShowAdd(true)} style={{width:"100%",background:T.blue,border:"none",borderRadius:12,padding:"9px",color:"#fff",fontSize:12,fontWeight:700,cursor:"pointer",marginBottom:8}}>
+          {showAdd?"✕ إلغاء":"+ إضافة تمرين"}
+        </button>
+      )}
+      {showAdd&&(
+        <div style={{background:T.card,borderRadius:12,padding:"12px",marginBottom:10}}>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:8}}>
+            {[{k:"name",l:"الاسم"},{k:"target",l:"العضلة"},{k:"type",l:"النوع"},{k:"dw",l:"الوزن"}].map(f=>(
+              <div key={f.k}><div style={{fontSize:9,color:T.sub,marginBottom:3}}>{f.l}</div><input value={exForm[f.k]} onChange={e=>setExForm(p=>({...p,[f.k]:e.target.value}))} style={fi}/></div>
+            ))}
+          </div>
+          <button onClick={saveEx} style={{width:"100%",background:T.blue,border:"none",borderRadius:9,padding:"9px",color:"#fff",fontSize:12,fontWeight:700,cursor:"pointer"}}>{editExId?"✓ حفظ":"✓ إضافة"}</button>
+        </div>
+      )}
+
+      {cur.exercises.map((ex,i)=>{
+        const data=getEx(ex.id);
+        const last=lastLog(ex.id);
+        const hint=getHint(data.s1.r,data.s2.r);
+        const sets=[{set:"wu",label:"🔥 تسخين",color:"#38bdf8"},{set:"s1",label:"💪 Set 1",color:T.orange},{set:"s2",label:"💪 Set 2",color:T.orange}];
+        return(
+          <div key={ex.id} style={{background:T.card,borderRadius:14,padding:"12px",marginBottom:8}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:6}}>
+              <div style={{flex:1}}>
+                <div style={{display:"flex",alignItems:"center",gap:5}}>
+                  <span style={{background:T.orange,color:"#000",borderRadius:99,minWidth:18,height:18,display:"flex",alignItems:"center",justifyContent:"center",fontSize:9,fontWeight:700,flexShrink:0}}>{i+1}</span>
+                  <span style={{fontSize:13,fontWeight:700}}>{ex.name}</span>
+                </div>
+                <div style={{fontSize:10,color:T.sub,marginTop:2,paddingRight:23}}>{ex.target} · {ex.type}{ex.dw?` · ${ex.dw}kg`:""}</div>
+              </div>
+              <div style={{display:"flex",gap:5,alignItems:"center"}}>
+                {hint&&<span style={{fontSize:10,color:hint.color,fontWeight:700}}>{hint.icon} {hint.text}</span>}
+                {editMode&&<>
+                  <button onClick={()=>{setExForm(ex);setEditExId(ex.id);setShowAdd(true);}} style={{background:T.deep,border:"none",borderRadius:7,padding:"3px 7px",color:T.blue,fontSize:10,cursor:"pointer"}}>✏️</button>
+                  <button onClick={()=>delEx(ex.id)} style={{background:T.deep,border:"none",borderRadius:7,padding:"3px 7px",color:T.red,fontSize:10,cursor:"pointer"}}>🗑️</button>
+                </>}
+              </div>
+            </div>
+            {last&&(
+              <div style={{background:T.deep,borderRadius:8,padding:"4px 9px",marginBottom:6,fontSize:10,color:T.sub}}>
+                آخر: 🔥{last.wu.w||"—"}×{last.wu.r||"—"} · S1 {last.s1.w||"—"}×{last.s1.r||"—"} · S2 {last.s2.w||"—"}×{last.s2.r||"—"}
+              </div>
+            )}
+            <div style={{display:"grid",gap:5}}>
+              {sets.map(({set,label,color})=>(
+                <div key={set} style={{display:"flex",alignItems:"center",gap:7}}>
+                  <span style={{fontSize:10,color,fontWeight:700,width:65,flexShrink:0}}>{label}</span>
+                  {numInp(data,set,"w",ex.id)}
+                  <span style={{fontSize:10,color:T.dim}}>×</span>
+                  {numInp(data,set,"r",ex.id)}
+                  <span style={{fontSize:10,color:T.sub}}>تكر</span>
+                  {set!=="wu"&&<span style={{fontSize:11}}>{+data[set].r>11?"⬆️":+data[set].r>0&&+data[set].r<6?"⬇️":""}</span>}
+                </div>
+              ))}
+            </div>
+            <RestTimer T={T}/>
+            <input value={data.notes} onChange={e=>setEx(ex.id,{...data,notes:e.target.value})} placeholder="ملاحظة..."
+              style={{width:"100%",boxSizing:"border-box",marginTop:7,background:T.deep,border:`1px solid ${T.border}`,borderRadius:7,padding:"5px 9px",color:T.text,fontSize:11,outline:"none"}}/>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ═══ MEALS ═══
+function MealsTab({T,dark,date,setDate,meals,setMeals,saved,setSaved,profile,tot}){
+  const [mode,setMode]=useState(null); // null | "custom" | "saved"
+  const [form,setForm]=useState({emoji:"🍗",name:"",calories:"",protein:"",carbs:"",fats:""});
+  const [eid,setEid]=useState(null);
+  const [showEmojiPicker,setShowEmojiPicker]=useState(false);
+  const dm=meals[date]||[];
+  const cal=+profile.cal||2000,pro=+profile.pro||165,carb=+profile.carb||165,fat=+profile.fat||60;
+  const left=rnd1(cal-tot.cal);
+  const fi={background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"8px 10px",color:T.text,fontSize:13,outline:"none",width:"100%",boxSizing:"border-box"};
+
+  const navDate=n=>{const d=new Date(date+"T00:00:00");d.setDate(d.getDate()+n);setDate(d.toISOString().split("T")[0]);};
+  const resetForm=()=>{setForm({emoji:"🍗",name:"",calories:"",protein:"",carbs:"",fats:""});setEid(null);};
+  const saveMeal=()=>{
+    if(!form.name) return;
+    setMeals(p=>eid
+      ?{...p,[date]:(p[date]||[]).map(m=>m.id===eid?{...form,id:eid}:m)}
+      :{...p,[date]:[...(p[date]||[]),{...form,id:UID()}]}
+    );
+    resetForm();setMode(null);
+  };
+  const saveTmpl=m=>setSaved(p=>p.find(x=>x.name===m.name)?p:[...p,{...m,id:UID()}]);
+  const addFromTmpl=t=>setMeals(p=>({...p,[date]:[...(p[date]||[]),{...t,id:UID()}]}));
+
+  return(
+    <div>
+      {/* Date Nav */}
+      <div style={{background:T.card,borderRadius:12,padding:"10px 14px",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <button onClick={()=>navDate(-1)} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 14px",color:T.text,cursor:"pointer",fontSize:16}}>‹</button>
+        <div style={{textAlign:"center"}}>
+          <div style={{fontSize:14,fontWeight:700,color:T.orange}}>📅 {date.split("-").reverse().join("/")}</div>
+          <div style={{fontSize:11,color:T.sub}}>📅 {DAY_AR[new Date(date+"T00:00:00").getDay()]}</div>
+        </div>
+        <button onClick={()=>navDate(1)}  style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 14px",color:T.text,cursor:"pointer",fontSize:16}}>›</button>
+      </div>
+
+      {/* Calorie Card */}
+      <div style={{background:T.card,border:`1px solid ${T.orange}33`,borderRadius:16,padding:"14px",marginBottom:10}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:4}}>
+          <div>
+            <div style={{fontSize:10,color:T.sub,marginBottom:2}}>سعرات اليوم</div>
+            <div style={{fontSize:32,fontWeight:800,color:T.orange}}>{fmt(tot.cal)}</div>
+            <div style={{fontSize:11,color:T.sub}}>/{cal}</div>
+          </div>
+          <div style={{textAlign:"left",fontSize:12}}>
+            <div style={{color:T.green,marginBottom:3}}>🥩 {fmt(tot.pro)}غ/{pro}</div>
+            <div style={{color:T.yellow,marginBottom:3}}>⚪ {fmt(tot.carb)}غ/{carb}</div>
+            <div style={{color:T.blue}}>🥑 {fmt(tot.fat)}غ/{fat}</div>
+          </div>
+        </div>
+        <div style={{background:T.border,borderRadius:99,height:4,marginBottom:2}}>
+          <div style={{width:`${Math.min(100,(tot.pro/Math.max(1,pro))*100)}%`,height:"100%",background:T.green,borderRadius:99}}/>
+        </div>
+        <div style={{background:T.border,borderRadius:99,height:4,marginBottom:2}}>
+          <div style={{width:`${Math.min(100,(tot.carb/Math.max(1,carb))*100)}%`,height:"100%",background:T.yellow,borderRadius:99}}/>
+        </div>
+        <div style={{background:T.border,borderRadius:99,height:4,marginBottom:8}}>
+          <div style={{width:`${Math.min(100,(tot.fat/Math.max(1,fat))*100)}%`,height:"100%",background:T.blue,borderRadius:99}}/>
+        </div>
+        <div style={{textAlign:"center",fontSize:12,color:left>=0?T.green:T.red,fontWeight:600}}>
+          {left>=0?`متبقي ${fmt(left)} سعرة`:`تجاوزت بـ ${fmt(-left)} سعرة`}
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:7,marginBottom:10}}>
+        {[
+          {id:"custom",l:"مخصص ✏️",bg:T.card,c:T.sub},
+          {id:"quick", l:"⚡ سريع",  bg:T.orange,c:"#000"},
+          {id:"saved", l:"محفوظ 💾",bg:T.card,c:T.sub},
+        ].map(b=>(
+          <button key={b.id} onClick={()=>setMode(mode===b.id?null:b.id)} style={{background:mode===b.id?T.orange:b.bg,border:`1px solid ${T.border}`,borderRadius:10,padding:"10px 4px",color:mode===b.id?"#000":b.c,fontSize:11,fontWeight:600,cursor:"pointer"}}>{b.l}</button>
+        ))}
+        <button onClick={()=>setMode(null)} style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:10,padding:"10px 4px",color:T.sub,fontSize:11,cursor:"pointer"}}>✕</button>
+      </div>
+
+      {/* Custom Form */}
+      {mode==="custom"&&(
+        <div style={{background:T.card,borderRadius:14,padding:"14px",marginBottom:10}}>
+          <div style={{display:"flex",gap:8,marginBottom:8,alignItems:"center"}}>
+            <button onClick={()=>setShowEmojiPicker(!showEmojiPicker)} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"8px 12px",fontSize:20,cursor:"pointer"}}>{form.emoji}</button>
+            <input value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} placeholder="اسم الوجبة" style={{...fi,flex:1}}/>
+          </div>
+          {showEmojiPicker&&(
+            <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8,background:T.deep,borderRadius:9,padding:"8px"}}>
+              {FOOD_EMOJIS.map(e=>(
+                <button key={e} onClick={()=>{setForm(p=>({...p,emoji:e}));setShowEmojiPicker(false);}} style={{background:"none",border:"none",fontSize:22,cursor:"pointer"}}>{e}</button>
+              ))}
+            </div>
+          )}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:10}}>
+            {[{k:"calories",l:"سعرات"},{k:"protein",l:"بروتين غ"},{k:"carbs",l:"كارب غ"},{k:"fats",l:"دهون غ"}].map(f=>(
+              <div key={f.k}>
+                <div style={{fontSize:9,color:T.sub,marginBottom:3}}>{f.l}</div>
+                <input type="number" value={form[f.k]} onChange={e=>setForm(p=>({...p,[f.k]:e.target.value}))} style={fi}/>
+              </div>
+            ))}
+          </div>
+          <div style={{display:"flex",gap:7}}>
+            <button onClick={saveMeal} style={{flex:2,background:T.green,border:"none",borderRadius:9,padding:"10px",color:"#000",fontSize:12,fontWeight:700,cursor:"pointer"}}>{eid?"✓ تعديل":"✓ إضافة"}</button>
+            {!eid&&form.name&&<button onClick={()=>saveTmpl(form)} style={{flex:1,background:T.yellow,border:"none",borderRadius:9,padding:"10px",color:"#000",fontSize:12,fontWeight:700,cursor:"pointer"}}>⭐ قالب</button>}
+          </div>
+        </div>
+      )}
+
+      {/* Quick presets */}
+      {mode==="quick"&&(
+        <div style={{background:T.card,borderRadius:14,padding:"12px",marginBottom:10}}>
+          <div style={{fontSize:11,color:T.sub,marginBottom:8}}>اختار من القوالب المحفوظة لإضافة سريعة</div>
+          {saved.length===0
+            ?<div style={{color:T.dim,fontSize:12,textAlign:"center",padding:"10px 0"}}>لا توجد قوالب — احفظ وجبة أولاً</div>
+            :saved.slice(0,6).map(t=>(
+              <button key={t.id} onClick={()=>{addFromTmpl(t);}} style={{width:"100%",background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"9px 12px",marginBottom:6,display:"flex",justifyContent:"space-between",cursor:"pointer"}}>
+                <span style={{fontSize:13,color:T.text}}>{t.emoji||"🍽️"} {t.name}</span>
+                <span style={{fontSize:12,color:T.orange,fontWeight:600}}>{t.calories} kcal</span>
+              </button>
+            ))
+          }
+        </div>
+      )}
+
+      {/* Saved Templates */}
+      {mode==="saved"&&(
+        <div style={{background:T.card,borderRadius:14,padding:"12px",marginBottom:10}}>
+          {saved.length===0
+            ?<div style={{color:T.dim,fontSize:12,textAlign:"center",padding:"10px 0"}}>لا توجد قوالب محفوظة</div>
+            :saved.map(t=>(
+              <div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderBottom:`1px solid ${T.border}`}}>
+                <span style={{fontSize:13}}>{t.emoji||"🍽️"} {t.name}</span>
+                <div style={{display:"flex",gap:5}}>
+                  <span style={{fontSize:11,color:T.orange}}>{t.calories}kcal</span>
+                  <button onClick={()=>addFromTmpl(t)} style={{background:T.green,border:"none",borderRadius:7,padding:"3px 8px",color:"#000",fontSize:11,cursor:"pointer"}}>+</button>
+                  <button onClick={()=>setSaved(p=>p.filter(x=>x.id!==t.id))} style={{background:T.deep,border:"none",borderRadius:7,padding:"3px 7px",color:T.red,fontSize:11,cursor:"pointer"}}>🗑️</button>
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      )}
+
+      {/* Meals Grid */}
+      {dm.length>0&&(
+        <>
+          <div style={{fontSize:11,color:T.sub,marginBottom:8,display:"flex",justifyContent:"space-between"}}>
+            <span>الوجبات ({dm.length})</span>
+            <span style={{color:T.orange}}>{fmt(tot.cal)} سعرة</span>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+            {dm.map(m=>(
+              <div key={m.id} style={{background:T.card,borderRadius:14,padding:"12px"}}>
+                <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+                  <span style={{fontSize:20}}>{m.emoji||"🍽️"}</span>
+                  <div style={{display:"flex",gap:4}}>
+                    <button onClick={()=>{setForm(m);setEid(m.id);setMode("custom");}} style={{background:"none",border:"none",color:T.sub,fontSize:12,cursor:"pointer"}}>✏️</button>
+                    <button onClick={()=>setMeals(p=>({...p,[date]:(p[date]||[]).filter(x=>x.id!==m.id)}))} style={{background:"none",border:"none",color:T.red,fontSize:12,cursor:"pointer"}}>✕</button>
+                  </div>
+                </div>
+                <div style={{fontSize:12,fontWeight:600,color:T.text,marginBottom:2}}>{m.name}</div>
+                <div style={{fontSize:18,fontWeight:700,color:T.orange,marginBottom:4}}>{m.calories}</div>
+                <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+                  {[{v:m.protein,c:T.green,e:"🥩"},{v:m.carbs,c:T.yellow,e:"⚪"},{v:m.fats,c:T.blue,e:"🥑"}].map((x,i)=>(
+                    <span key={i} style={{fontSize:10,color:x.c}}>{x.e}{x.v}غ</span>
+                  ))}
+                </div>
+                <button onClick={()=>saveTmpl(m)} style={{marginTop:4,background:"none",border:"none",color:T.yellow,fontSize:10,cursor:"pointer"}}>⭐ حفظ</button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ═══ WATER ═══
+function WaterTab({T,dark,date,setDate,water,setWater,profile}){
+  const waterT=+profile.water||3.5;
+  const v=water[date]||0;
+  const setV=val=>setWater(p=>({...p,[date]:rnd1(Math.max(0,Math.min(15,val)))}));
+  const pct=Math.min(100,(v/Math.max(1,waterT))*100);
+  const navDate=n=>{const d=new Date(date+"T00:00:00");d.setDate(d.getDate()+n);setDate(d.toISOString().split("T")[0]);};
+  return(
+    <div>
+      <div style={{background:T.card,borderRadius:12,padding:"10px 14px",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <button onClick={()=>navDate(-1)} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 14px",color:T.text,cursor:"pointer",fontSize:16}}>‹</button>
+        <div style={{textAlign:"center"}}>
+          <div style={{fontSize:13,fontWeight:700,color:T.orange}}>📅 {date.split("-").reverse().join("/")}</div>
+        </div>
+        <button onClick={()=>navDate(1)} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 14px",color:T.text,cursor:"pointer",fontSize:16}}>›</button>
+      </div>
+      <div style={{background:T.card,borderRadius:20,padding:"22px 20px",textAlign:"center",marginBottom:12}}>
+        <div style={{position:"relative",display:"inline-block",width:140,height:140}}>
+          <svg width="140" height="140" style={{transform:"rotate(-90deg)"}}>
+            <circle cx="70" cy="70" r="56" fill="none" stroke={T.border} strokeWidth="12"/>
+            <circle cx="70" cy="70" r="56" fill="none" stroke={T.sky} strokeWidth="12"
+              strokeDasharray={`${2*Math.PI*56}`} strokeDashoffset={`${2*Math.PI*56*(1-pct/100)}`}
+              strokeLinecap="round" style={{transition:"stroke-dashoffset .4s"}}/>
+          </svg>
+          <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+            <span style={{fontSize:26,fontWeight:700,color:T.sky}}>{fmt(v)}</span>
+            <span style={{fontSize:11,color:T.sub}}>من {waterT}ل</span>
+          </div>
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:8,marginBottom:10}}>
+        {[250,330,500,1000].map(ml=>(
+          <button key={ml} onClick={()=>setV(v+ml/1000)} style={{background:T.card,border:`1px solid ${T.sky}44`,borderRadius:12,padding:"12px 4px",color:T.sky,fontSize:12,fontWeight:600,cursor:"pointer"}}>💧<br/>{ml}مل</button>
+        ))}
+      </div>
+      <div style={{background:T.card,borderRadius:14,padding:"12px"}}>
+        <div style={{display:"flex",gap:8,marginBottom:8}}>
+          <button onClick={()=>setV(v-0.25)} style={{flex:1,background:T.deep,border:"none",borderRadius:10,padding:"12px",color:T.red,fontSize:20,cursor:"pointer"}}>−</button>
+          <div style={{flex:2,background:T.deep,borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:700,color:T.sky}}>{fmt(v)}ل</div>
+          <button onClick={()=>setV(v+0.25)} style={{flex:1,background:T.deep,border:"none",borderRadius:10,padding:"12px",color:T.green,fontSize:20,cursor:"pointer"}}>+</button>
+        </div>
+        <button onClick={()=>setV(0)} style={{width:"100%",background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"9px",color:T.sub,fontSize:12,cursor:"pointer"}}>إعادة تعيين</button>
+      </div>
+    </div>
+  );
+}
+
+// ═══ SUPPS ═══
+function SuppsTab({T,dark,date,setDate,supps,setSupps,sLog,setSLog}){
+  const [newName,setNewName]=useState("");
+  const [newDose,setNewDose]=useState("");
+  const [newTiming,setNewTiming]=useState("صباح");
+  const [showAdd,setShowAdd]=useState(false);
+  const toggle=id=>setSLog(p=>({...p,[date]:{...(p[date]||{}),[id]:!(p[date]?.[id])}}));
+  const done=supps.filter(s=>sLog[date]?.[s.id]).length;
+  const navDate=n=>{const d=new Date(date+"T00:00:00");d.setDate(d.getDate()+n);setDate(d.toISOString().split("T")[0]);};
+  const addSupp=()=>{
+    if(!newName.trim()) return;
+    setSupps(p=>[...p,{id:UID(),name:newName.trim(),dose:newDose.trim(),icon:"💊",timing:newTiming}]);
+    setNewName("");setNewDose("");setShowAdd(false);
+  };
+  const timings=["صباح","ليل","أي وقت"];
+  const fi={background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 10px",color:T.text,fontSize:13,outline:"none",width:"100%",boxSizing:"border-box"};
+
+  return(
+    <div>
+      <div style={{background:T.card,borderRadius:12,padding:"10px 14px",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <button onClick={()=>navDate(-1)} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 14px",color:T.text,cursor:"pointer",fontSize:16}}>‹</button>
+        <div style={{textAlign:"center"}}>
+          <div style={{fontSize:13,fontWeight:700,color:T.orange}}>المكملات 💊</div>
+          <div style={{fontSize:11,color:T.sub}}>📅 {date.split("-").reverse().join("/")} · {DAY_AR[new Date(date+"T00:00:00").getDay()]}</div>
+        </div>
+        <button onClick={()=>navDate(1)} style={{background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"7px 14px",color:T.text,cursor:"pointer",fontSize:16}}>›</button>
+      </div>
+
+      {/* Progress */}
+      <div style={{background:T.card,border:`1px solid ${T.orange}33`,borderRadius:14,padding:"14px",marginBottom:10}}>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+          <div style={{fontSize:12,color:T.sub}}>{date.split("-").reverse().join("/")} 📅</div>
+          <div style={{fontSize:11,color:T.sub}}>اضغط للتسجيل ✓</div>
+        </div>
+        <div style={{background:T.border,borderRadius:99,height:6,marginBottom:8}}>
+          <div style={{width:`${supps.length?Math.min(100,(done/supps.length)*100):0}%`,height:"100%",background:T.orange,borderRadius:99,transition:"width .3s"}}/>
+        </div>
+        <div style={{textAlign:"center",fontSize:11,color:T.sub}}>{done}/{supps.length}</div>
+      </div>
+
+      {/* Grid */}
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
+        {supps.map(s=>(
+          <div key={s.id} onClick={()=>toggle(s.id)} style={{background:sLog[date]?.[s.id]?T.orange+"22":T.card,border:`1px solid ${sLog[date]?.[s.id]?T.orange+"44":T.border}`,borderRadius:14,padding:"12px",cursor:"pointer",transition:"all .2s"}}>
+            <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+              <div style={{width:18,height:18,borderRadius:3,background:sLog[date]?.[s.id]?T.orange:T.border,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,flexShrink:0}}>
+                {sLog[date]?.[s.id]?"✓":""}
+              </div>
+              <button onClick={e=>{e.stopPropagation();setSupps(p=>p.filter(x=>x.id!==s.id));}} style={{background:"none",border:"none",color:T.dim,fontSize:12,cursor:"pointer"}}>✕</button>
+            </div>
+            <div style={{fontSize:22,marginBottom:4}}>{s.icon}</div>
+            <div style={{fontSize:13,fontWeight:600,color:T.text,marginBottom:2}}>{s.name}</div>
+            <div style={{fontSize:10,color:T.sub}}>{s.dose}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Timing sections */}
+      {timings.map(timing=>{
+        const group=supps.filter(s=>s.timing===timing);
+        if(!group.length) return null;
+        return(
+          <div key={timing} style={{background:T.card,borderRadius:12,padding:"10px 12px",marginBottom:8}}>
+            <div style={{fontSize:11,color:T.orange,fontWeight:700,marginBottom:6}}>
+              {timing==="صباح"?"🌅":timing==="ليل"?"🌙":"⏰"} التوقيت · {timing}
+            </div>
+            {group.map(s=>(
+              <div key={s.id} style={{display:"flex",alignItems:"center",gap:8,padding:"5px 0",borderBottom:`1px solid ${T.border}`}}>
+                <div style={{width:16,height:16,borderRadius:3,background:sLog[date]?.[s.id]?T.orange:T.border,cursor:"pointer",flexShrink:0}} onClick={()=>toggle(s.id)}>
+                  {sLog[date]?.[s.id]&&<span style={{fontSize:10,color:"#000",display:"flex",alignItems:"center",justifyContent:"center"}}>✓</span>}
+                </div>
+                <span style={{fontSize:13}}>{s.icon}</span>
+                <span style={{fontSize:12,flex:1,color:T.text}}>{s.name}</span>
+                <span style={{fontSize:10,color:T.sub}}>{s.dose}</span>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+
+      {/* Add */}
+      <button onClick={()=>setShowAdd(!showAdd)} style={{width:"100%",background:showAdd?T.deep:T.orange,border:"none",borderRadius:12,padding:"10px",color:showAdd?T.sub:"#000",fontSize:12,fontWeight:700,cursor:"pointer",marginBottom:8}}>
+        {showAdd?"✕ إلغاء":"+ إضافة مكمل"}
+      </button>
+      {showAdd&&(
+        <div style={{background:T.card,borderRadius:12,padding:"12px",marginBottom:8}}>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:8}}>
+            <div><div style={{fontSize:9,color:T.sub,marginBottom:3}}>الاسم</div><input value={newName} onChange={e=>setNewName(e.target.value)} style={fi}/></div>
+            <div><div style={{fontSize:9,color:T.sub,marginBottom:3}}>الجرعة</div><input value={newDose} onChange={e=>setNewDose(e.target.value)} style={fi}/></div>
+          </div>
+          <div style={{display:"flex",gap:6,marginBottom:8}}>
+            {timings.map(t=>(
+              <button key={t} onClick={()=>setNewTiming(t)} style={{flex:1,background:newTiming===t?T.orange:T.deep,border:"none",borderRadius:8,padding:"7px",color:newTiming===t?"#000":T.sub,fontSize:11,cursor:"pointer"}}>{t}</button>
+            ))}
+          </div>
+          <button onClick={addSupp} style={{width:"100%",background:T.orange,border:"none",borderRadius:9,padding:"9px",color:"#000",fontSize:12,fontWeight:700,cursor:"pointer"}}>✓ إضافة</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══ PROGRESS ═══
+function ProgressTab({T,dark,date,setDate,prog,setProg,wLog,cwp}){
+  const [sub,setSub]=useState("إحصائيات");
+  const [form,setForm]=useState({date:TODAY(),weight:"",waist:"",chest:"",arm:"",notes:""});
+  const [sf,setSf]=useState(false);
+  const [ws,setWs]=useState("");
+  const fi={background:T.deep,border:`1px solid ${T.border}`,borderRadius:9,padding:"8px 10px",color:T.text,fontSize:13,outline:"none",width:"100%",boxSizing:"border-box"};
+
+  const saveEntry=()=>{
+    if(!form.weight) return;
+    setProg(p=>{const a=[...p];const i=a.findIndex(x=>x.date===form.date);if(i>=0)a[i]=form;else a.push(form);return a.sort((a,b)=>a.date>b.date?-1:1);});
+    setSf(false);
+  };
+  const latest=prog.find(p=>p.weight)?.weight||85;
+  const lost=rnd1(Math.max(0,85-parseFloat(latest)));
+  const pctP=Math.min(100,(lost/15)*100);
+
+  const recs={};
+  Object.values(cwp||{}).forEach(day=>day.exercises.forEach(ex=>{
+    let best=0,bd="";
+    Object.entries(wLog||{}).forEach(([d,dl])=>{
+      Object.values(dl||{}).forEach(dayL=>{
+        const ed=dayL?.[ex.id];
+        if(ed){const mx=Math.max(+ed.s1?.w||0,+ed.s2?.w||0);if(mx>best){best=mx;bd=d;}}
+      });
+    });
+    if(best>0) recs[ex.name]={w:best,date:bd};
+  }));
+
+  const decisions=[
+    {icon:"⚖️",title:"الوزن ثابت أسبوعين",  action:"قلل 100 سعرة كارب",   color:T.red},
+    {icon:"⬆️",title:"ينزل أسرع من 1كغ",     action:"زد 100 سعرة كارب",    color:T.yellow},
+    {icon:"💪",title:"كل التمارين 11+",       action:"زد الأوزان",           color:T.green},
+    {icon:"😴",title:"تعبان/ألم مفاصل",       action:"أضف يوم راحة",         color:T.blue},
+    {icon:"🎯",title:"0.5-1كغ/أسبوع",         action:"ممتازا ابقى",          color:T.orange},
+  ];
+
+  return(
+    <div>
+      <div style={{fontSize:14,fontWeight:700,color:T.orange,marginBottom:10,textAlign:"left"}}>التطور 📈</div>
+      <div style={{background:T.card,borderRadius:14,padding:"12px",marginBottom:10}}>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+          <span style={{fontSize:11,color:T.sub}}>85 → 70 كج 🎯</span>
+          <span style={{fontSize:11,color:T.green,fontWeight:700}}>{lost}/15 كج</span>
+        </div>
+        <div style={{background:T.border,borderRadius:99,height:8,overflow:"hidden"}}>
+          <div style={{width:`${pctP}%`,height:"100%",background:`linear-gradient(90deg,${T.green},#16a34a)`,borderRadius:99}}/>
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",marginTop:5}}>
+          <span style={{fontSize:10,color:T.sub}}>85كج</span>
+          <span style={{fontSize:12,fontWeight:700,color:T.green}}>{latest}كج الآن</span>
+          <span style={{fontSize:10,color:T.sub}}>70كج</span>
+        </div>
+      </div>
+
+      <div style={{display:"flex",gap:5,overflowX:"auto",paddingBottom:5,marginBottom:12}}>
+        {["قياسات","+ إضافة","Records 🏆","إحصائيات","تقرير"].map(s=>(
+          <button key={s} onClick={()=>setSub(s==="+ إضافة"?"قياسات":s)||(s==="+ إضافة"&&setSf(true))} style={{flexShrink:0,background:sub===s?T.orange:T.card,border:"none",borderRadius:11,padding:"7px 12px",color:sub===s?"#000":T.sub,fontSize:11,fontWeight:600,cursor:"pointer"}}>{s}</button>
+        ))}
+      </div>
+
+      {/* Decision Tree */}
+      <div style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:14,padding:"14px",marginBottom:10}}>
+        <div style={{fontSize:12,fontWeight:700,marginBottom:10,color:T.text}}>قرارات نهاية الأسبوع 🔄</div>
+        {decisions.map((d,i)=>(
+          <div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderBottom:i<decisions.length-1?`1px solid ${T.border}`:"none"}}>
+            <div style={{width:28,height:28,borderRadius:99,background:d.color+"22",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:14}}>{d.icon}</div>
+            <div style={{flex:1}}>
+              <div style={{fontSize:12,color:d.color,fontWeight:600}}>{d.title}</div>
+              <div style={{fontSize:10,color:T.sub}}>{d.action}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Photo Guide */}
+      <div style={{background:T.card,borderRadius:14,padding:"14px",marginBottom:10}}>
+        <div style={{fontSize:12,fontWeight:700,marginBottom:8,color:T.text}}>إرشادات الصور 📸</div>
+        {["نفس الوقت – صباح الأحد","نفس الإضاءة","3 زوايا: أمام + جانب + خلف","شورت فقط – نفس الملابس","نفس المسافة والارتفاع"].map((tip,i)=>(
+          <div key={i} style={{display:"flex",alignItems:"center",gap:7,padding:"5px 0"}}>
+            <span style={{color:T.green,fontSize:12}}>✓</span>
+            <span style={{fontSize:12,color:T.sub}}>{tip}</span>
+          </div>
+        ))}
+      </div>
+
+      {sub==="قياسات"&&(
+        <div>
+          <button onClick={()=>setSf(!sf)} style={{width:"100%",background:T.green,border:"none",borderRadius:12,padding:"10px",color:"#000",fontSize:13,fontWeight:700,cursor:"pointer",marginBottom:10}}>
+            {sf?"✕ إلغاء":"+ تسجيل قياسات"}
+          </button>
+          {sf&&(
+            <div style={{background:T.card,borderRadius:14,padding:"14px",marginBottom:10}}>
+              <div style={{marginBottom:7}}><div style={{fontSize:9,color:T.sub,marginBottom:3}}>التاريخ</div><input type="date" value={form.date} onChange={e=>setForm(p=>({...p,date:e.target.value}))} style={fi}/></div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:7}}>
+                {[{k:"weight",l:"الوزن كج"},{k:"waist",l:"الخصر سم"},{k:"chest",l:"الصدر سم"},{k:"arm",l:"الذراع سم"}].map(f=>(
+                  <div key={f.k}><div style={{fontSize:9,color:T.sub,marginBottom:3}}>{f.l}</div><input type="number" value={form[f.k]} onChange={e=>setForm(p=>({...p,[f.k]:e.target.value}))} style={fi}/></div>
+                ))}
+              </div>
+              <textarea value={form.notes} onChange={e=>setForm(p=>({...p,notes:e.target.value}))} placeholder="ملاحظات..." rows={2} style={{...fi,resize:"none",fontFamily:"inherit",marginBottom:8}}/>
+              <button onClick={saveEntry} style={{width:"100%",background:T.green,border:"none",borderRadius:9,padding:"10px",color:"#000",fontSize:13,fontWeight:700,cursor:"pointer"}}>✓ حفظ</button>
+            </div>
+          )}
+          {prog.map(e=>(
+            <div key={e.date} style={{background:T.card,borderRadius:12,padding:"12px",marginBottom:7}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
+                <span style={{fontSize:11,color:T.sub}}>{e.date}</span>
+                <div style={{display:"flex",gap:7,alignItems:"center"}}>
+                  <span style={{fontSize:18,fontWeight:700,color:T.green}}>{e.weight}كج</span>
+                  <button onClick={()=>setProg(p=>p.filter(x=>x.date!==e.date))} style={{background:"none",border:"none",color:T.dim,fontSize:14,cursor:"pointer"}}>✕</button>
+                </div>
+              </div>
+              <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+                {e.waist&&<span style={{padding:"2px 7px",borderRadius:99,fontSize:10,background:T.deep,color:T.sub}}>خصر {e.waist}سم</span>}
+                {e.chest&&<span style={{padding:"2px 7px",borderRadius:99,fontSize:10,background:T.deep,color:T.sub}}>صدر {e.chest}سم</span>}
+                {e.arm&&<span style={{padding:"2px 7px",borderRadius:99,fontSize:10,background:T.deep,color:T.sub}}>ذراع {e.arm}سم</span>}
+              </div>
+              {e.notes&&<div style={{fontSize:11,color:T.dim,marginTop:4}}>{e.notes}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {sub==="Records 🏆"&&(
+        <div>
+          {Object.keys(recs).length===0
+            ?<div style={{textAlign:"center",color:T.dim,padding:"20px 0",fontSize:12}}>سجل تمارين أولاً 🏋️</div>
+            :Object.entries(recs).map(([name,{w,date:d}])=>(
+              <div key={name} style={{background:T.card,borderRadius:12,padding:"10px 12px",marginBottom:7,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                <div><div style={{fontSize:12,fontWeight:600}}>{name}</div><div style={{fontSize:9,color:T.sub}}>{d}</div></div>
+                <span style={{fontSize:14,fontWeight:700,color:T.yellow}}>🏆 {w}كج</span>
+              </div>
+            ))
+          }
+        </div>
+      )}
+
+      {sub==="إحصائيات"&&(
+        <div>
+          {prog.length<2
+            ?<div style={{textAlign:"center",color:T.dim,padding:"20px 0",fontSize:12}}>سجل قياسين أو أكثر</div>
+            :(
+              <div>
+                <div style={{background:T.card,borderRadius:14,padding:"14px",marginBottom:10}}>
+                  <div style={{fontSize:11,color:T.sub,marginBottom:10}}>منحنى الوزن 📉</div>
+                  <div style={{display:"flex",alignItems:"flex-end",gap:3,height:80}}>
+                    {prog.slice().reverse().slice(-12).map((e,i)=>{
+                      const ws=prog.map(x=>+x.weight||0),mx=Math.max(...ws),mn=Math.min(...ws);
+                      const h=mx===mn?50:((+e.weight-mn)/(mx-mn))*60+10;
+                      return(
+                        <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+                          <span style={{fontSize:7,color:T.sub}}>{e.weight}</span>
+                          <div style={{width:"100%",height:h,background:T.green,borderRadius:"3px 3px 0 0",opacity:0.8}}/>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                  {[{l:"أعلى",v:Math.max(...prog.map(x=>+x.weight||0))+"كج",c:T.red},{l:"أقل",v:Math.min(...prog.map(x=>+x.weight||0))+"كج",c:T.green},{l:"نزل",v:lost+"كج",c:T.yellow},{l:"سجلات",v:prog.length,c:T.blue}].map(x=>(
+                    <div key={x.l} style={{background:T.card,borderRadius:12,padding:"12px",textAlign:"center"}}>
+                      <div style={{fontSize:18,fontWeight:700,color:x.c}}>{x.v}</div>
+                      <div style={{fontSize:10,color:T.sub,marginTop:3}}>{x.l}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          }
+        </div>
+      )}
+
+      {sub==="تقرير"&&(
+        <div>
+          <div style={{background:T.card,borderRadius:14,padding:"14px"}}>
+            <div style={{fontSize:12,fontWeight:700,marginBottom:8}}>📋 التقرير الأسبوعي</div>
+            <input type="date" value={ws} onChange={e=>setWs(e.target.value)} style={{...fi,marginBottom:10}}/>
+            {ws&&(()=>{
+              const s2=new Date(ws+"T00:00:00");
+              const d7=Array.from({length:7},(_,i)=>{const d=new Date(s2);d.setDate(d.getDate()+i);return d.toISOString().split("T")[0];});
+              const wp=prog.filter(p=>d7.includes(p.date));
+              const fw=wp[wp.length-1]?.weight,lw=wp[0]?.weight;
+              const diff=fw&&lw?rnd1(parseFloat(fw)-parseFloat(lw)):null;
+              return(
+                <div>
+                  {diff!==null&&(
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
+                      <div style={{background:T.deep,borderRadius:11,padding:"10px",textAlign:"center"}}>
+                        <div style={{fontSize:16,fontWeight:700,color:T.green}}>{wp.length} قياسات</div>
+                      </div>
+                      <div style={{background:T.deep,borderRadius:11,padding:"10px",textAlign:"center"}}>
+                        <div style={{fontSize:16,fontWeight:700,color:diff>=0?T.red:T.green}}>{diff>0?"+":""}{diff}كج</div>
+                      </div>
+                    </div>
+                  )}
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
+                    {d7.map(d=>{
+                      const hd=prog.find(p=>p.date===d);
+                      return(
+                        <div key={d} style={{background:hd?T.green+"22":T.deep,border:`1px solid ${hd?T.green+"44":T.border}`,borderRadius:9,padding:"7px 9px"}}>
+                          <div style={{fontSize:9,color:T.sub}}>{new Date(d+"T12:00:00").toLocaleDateString("ar-AE",{weekday:"short",day:"numeric"})}</div>
+                          {hd?<div style={{fontSize:12,fontWeight:700,color:T.green}}>{hd.weight}كج ✓</div>:<div style={{fontSize:10,color:T.dim}}>—</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══ CALENDAR ═══
+function CalendarTab({T,dark,date,setDate,meals,wLog,water,sLog,supps,prog,profile}){
+  const [viewDate,setViewDate]=useState(()=>{const d=new Date(date);d.setDate(1);return d;});
+  const y=viewDate.getFullYear(),m=viewDate.getMonth();
+  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  const cells=[...Array(first).fill(null),...Array.from({length:days},(_,i)=>i+1)];
+  const todayStr=TODAY();
+  const nav=n=>setViewDate(v=>{const d=new Date(v);d.setMonth(d.getMonth()+n);return d;});
+
+  const getDateStr=d=>`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+
+  const hasData=d=>{
+    const ds=getDateStr(d);
+    return{
+      workout:Object.values(wLog[ds]||{}).some(dl=>Object.values(dl||{}).some(ex=>ex&&(ex.s1?.r||ex.s2?.r))),
+      meals:(meals[ds]||[]).length>0,
+      supps:supps.some(s=>sLog[ds]?.[s.id]),
+      water:(water[ds]||0)>0,
+    };
+  };
+
+  // Selected day detail
+  const dm2=meals[date]||[];
+  const tot2=dm2.reduce((a,m)=>({cal:rnd1(a.cal+(+m.calories||0)),pro:rnd1(a.pro+(+m.protein||0)),carb:rnd1(a.carb+(+m.carbs||0)),fat:rnd1(a.fat+(+m.fats||0))}),{cal:0,pro:0,carb:0,fat:0});
+  const wt2=water[date]||0;
+  const sd2=supps.filter(s=>sLog[date]?.[s.id]).length;
+  const hasWorkout=Object.values(wLog[date]||{}).some(dl=>Object.values(dl||{}).some(ex=>ex&&(ex.s1?.r||ex.s2?.r)));
+
+  // Weekly stats for current week
+  const weekStart=new Date(date+"T00:00:00");
+  weekStart.setDate(weekStart.getDate()-weekStart.getDay());
+  const weekDays=Array.from({length:7},(_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);return d.toISOString().split("T")[0];});
+  const weekWorkouts=weekDays.filter(d=>Object.values(wLog[d]||{}).some(dl=>Object.values(dl||{}).some(ex=>ex&&(ex.s1?.r||ex.s2?.r)))).length;
+  const weekCals=rnd1(weekDays.reduce((a,d)=>{const dm3=meals[d]||[];return a+dm3.reduce((b,m)=>b+(+m.calories||0),0);},0));
+
+  return(
+    <div>
+      {/* Legend */}
+      <div style={{background:T.card,borderRadius:12,padding:"10px 12px",marginBottom:10,display:"flex",gap:12,justifyContent:"center",flexWrap:"wrap"}}>
+        {[{c:T.orange,l:"تمرين"},{c:T.green,l:"وجبات"},{c:"#a855f7",l:"مكملات"},{c:T.sky,l:"ماي"}].map(x=>(
+          <div key={x.l} style={{display:"flex",alignItems:"center",gap:4}}>
+            <div style={{width:8,height:8,borderRadius:99,background:x.c}}/>
+            <span style={{fontSize:10,color:T.sub}}>{x.l}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Calendar */}
+      <div style={{background:T.card,borderRadius:14,padding:"12px",marginBottom:10}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+          <button onClick={()=>nav(-1)} style={{background:T.deep,border:"none",borderRadius:8,padding:"6px 12px",color:T.text,cursor:"pointer",fontSize:16}}>‹</button>
+          <span style={{fontSize:13,fontWeight:700,color:T.text}}>{MON_AR[m]} {y}</span>
+          <button onClick={()=>nav(1)} style={{background:T.deep,border:"none",borderRadius:8,padding:"6px 12px",color:T.text,cursor:"pointer",fontSize:16}}>›</button>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3,textAlign:"center"}}>
+          {["ح","ن","ث","ر","خ","ج","س"].map(d=><div key={d} style={{fontSize:9,color:T.sub,padding:"3px 0"}}>{d}</div>)}
+          {cells.map((d,i)=>{
+            if(!d) return <div key={i}/>;
+            const ds=getDateStr(d);
+            const sel=ds===date, tod=ds===todayStr;
+            const hd=hasData(d);
+            return(
+              <div key={i} onClick={()=>setDate(ds)} style={{cursor:"pointer",padding:"4px 0"}}>
+                <div style={{background:sel?T.orange:tod?T.orange+"33":"none",borderRadius:7,padding:"3px 0",color:sel?"#000":T.text,fontSize:12,fontWeight:sel?700:400,marginBottom:2}}>{d}</div>
+                <div style={{display:"flex",justifyContent:"center",gap:1,flexWrap:"wrap"}}>
+                  {hd.workout&&<div style={{width:4,height:4,borderRadius:99,background:T.orange}}/>}
+                  {hd.meals&&<div style={{width:4,height:4,borderRadius:99,background:T.green}}/>}
+                  {hd.supps&&<div style={{width:4,height:4,borderRadius:99,background:"#a855f7"}}/>}
+                  {hd.water&&<div style={{width:4,height:4,borderRadius:99,background:T.sky}}/>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Day Detail */}
+      <div style={{background:T.card,border:`1px solid ${T.orange}33`,borderRadius:14,padding:"14px",marginBottom:10}}>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}>
+          <div style={{fontSize:13,fontWeight:700,color:T.orange}}>{date.split("-").reverse().join("/")} 📅</div>
+          <div style={{fontSize:11,color:T.sub}}>{DAY_AR[new Date(date+"T00:00:00").getDay()]}</div>
+        </div>
+        <div style={{fontSize:11,color:hasWorkout?T.orange:T.sub,marginBottom:6}}>{hasWorkout?"🏋️ تمرين مسجل":"🏋️ لا يوجد تمرين"}</div>
+        <div style={{fontSize:12,color:T.orange,marginBottom:8}}>{dm2.length>0?`🍽️ ${fmt(tot2.cal)} سعرة`:"🍽️ لا توجد وجبات"}</div>
+        {tot2.cal>0&&(
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:10}}>
+            <div style={{background:T.deep,borderRadius:10,padding:"10px",textAlign:"center"}}>
+              <div style={{fontSize:16,fontWeight:700,color:T.orange}}>{fmt(tot2.cal)}</div>
+              <div style={{fontSize:9,color:T.sub}}>سعرات</div>
+            </div>
+            <div style={{background:T.deep,borderRadius:10,padding:"10px",textAlign:"center"}}>
+              <div style={{fontSize:16,fontWeight:700,color:T.green}}>{fmt(tot2.pro)}غ</div>
+              <div style={{fontSize:9,color:T.sub}}>بروتين</div>
+            </div>
+            <div style={{background:T.deep,borderRadius:10,padding:"10px",textAlign:"center"}}>
+              <div style={{fontSize:16,fontWeight:700,color:T.yellow}}>{fmt(tot2.carb)}غ</div>
+              <div style={{fontSize:9,color:T.sub}}>كارب</div>
+            </div>
+            <div style={{background:T.deep,borderRadius:10,padding:"10px",textAlign:"center"}}>
+              <div style={{fontSize:16,fontWeight:700,color:T.sky}}>{fmt(wt2)}ل</div>
+              <div style={{fontSize:9,color:T.sub}}>ماي</div>
+            </div>
+          </div>
+        )}
+        <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+          {supps.filter(s=>sLog[date]?.[s.id]).map(s=><span key={s.id} style={{background:T.green+"22",borderRadius:99,padding:"2px 8px",fontSize:10,color:T.green}}>✓ {s.name}</span>)}
+          {supps.filter(s=>!sLog[date]?.[s.id]).map(s=><span key={s.id} style={{background:T.deep,borderRadius:99,padding:"2px 8px",fontSize:10,color:T.red}}>✕ {s.name}</span>)}
+        </div>
+      </div>
+
+      {/* Weekly Stats */}
+      <div style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:14,padding:"14px"}}>
+        <div style={{fontSize:12,fontWeight:700,marginBottom:10,color:T.text}}>إحصائيات الأسبوع الحالي 📊</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <div style={{background:T.deep,borderRadius:12,padding:"12px",textAlign:"center"}}>
+            <div style={{fontSize:20,fontWeight:700,color:T.orange}}>{weekWorkouts}/4</div>
+            <div style={{fontSize:10,color:T.sub,marginTop:3}}>تمارين الأسبوع</div>
+          </div>
+          <div style={{background:T.deep,borderRadius:12,padding:"12px",textAlign:"center"}}>
+            <div style={{fontSize:20,fontWeight:700,color:T.green}}>{fmt(weekCals)}</div>
+            <div style={{fontSize:10,color:T.sub,marginTop:3}}>سعرات الأسبوع</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
